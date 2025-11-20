@@ -83,10 +83,14 @@ export default class cbrRunner extends foundry.appv1.sheets.ActorSheet {
         const app = event.target.getAttribute('data-app');
         const skill = event.target.getAttribute('data-skill');
 
-        if (app)
-            this.actor.update({ "system.roll.approach": app });
-        else if (skill)
-            this.actor.update({ "system.roll.skill": skill });
+        if (app) {
+            const newValue = this.actor.system.roll.approach === app ? "" : app;
+            this.actor.update({ "system.roll.approach": newValue });
+        }
+        else if (skill) {
+            const newValue = this.actor.system.roll.skill === skill ? "" : skill;
+            this.actor.update({ "system.roll.skill": newValue });
+        }
     }
 
     _SelectEpx ( event ) {
@@ -199,13 +203,13 @@ export default class cbrRunner extends foundry.appv1.sheets.ActorSheet {
     async actionRoll(){
         const dataRoll = {
             ...this.actor.system.roll,
-            GLICHED: 
-                this.actor.items.map( ({system}) => 
+            GLICHED:
+                this.actor.items.map( ({system}) =>
                     system.isGLICHED && ( !this.actor.system.AugGlitchedCheck || system.isActive )
-                ).filter(x => x).length + 
-                this.actor.system.approach[this.actor.system.roll.approach].GLICHED + 
+                ).filter(x => x).length +
+                (this.actor.system.approach[this.actor.system.roll.approach]||{GLICHED: false}).GLICHED +
                 this.actor.system.roll.isGlichDice,
-            dices: `${this.actor.system.approach[this.actor.system.roll.approach].dice} + ${(this.actor.system.skills[this.actor.system.roll.skill]||{dice: 0}).dice}`
+            dices: `${(this.actor.system.approach[this.actor.system.roll.approach]||{dice: 0}).dice} + ${(this.actor.system.skills[this.actor.system.roll.skill]||{dice: 0}).dice}`
         }, dicePool = Math.min(6, eval(`${dataRoll.dices}${dataRoll.addDice||"+0"}+${this.actor.system.roll.isGlichDice||'0'}`) );
         let letsRoll, rollResult = 0;
         const templateData = {
